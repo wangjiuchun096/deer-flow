@@ -45,6 +45,20 @@ cd "$REPO_ROOT"
 DOCKER_DIR="$REPO_ROOT/docker"
 COMPOSE_CMD=(docker compose -p deer-flow -f "$DOCKER_DIR/docker-compose.yaml")
 
+# ── UV_EXTRAS (build-time only) ──────────────────────────────────────────────
+# UV_EXTRAS picks optional Python extras (e.g. "postgres" → asyncpg +
+# langgraph-checkpoint-postgres) for the gateway image. It is a BUILD arg, so
+# compose reads it from this shell, NOT from the container env_file (../.env).
+# Source it from .env here so `make up` builds with the right extras without
+# requiring the user to export it manually. An existing shell value wins.
+if [ -z "${UV_EXTRAS:-}" ] && [ -f "$REPO_ROOT/.env" ]; then
+    _uv_extras_line="$(grep -E '^[[:space:]]*UV_EXTRAS=' "$REPO_ROOT/.env" | tail -n 1)"
+    if [ -n "$_uv_extras_line" ]; then
+        export UV_EXTRAS="${_uv_extras_line#*=}"
+        echo -e "${BLUE}UV_EXTRAS=$UV_EXTRAS (from .env)${NC}"
+    fi
+fi
+
 # ── Colors ────────────────────────────────────────────────────────────────────
 
 GREEN='\033[0;32m'
